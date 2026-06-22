@@ -101,9 +101,14 @@
   },
   "errors": {
     "generic": "Algo deu errado. Tente novamente.",
+    "validation": "Dados inválidos.",
     "notFound": "Não encontrado.",
     "unauthorized": "Você precisa entrar para continuar.",
     "forbidden": "Você não tem permissão para isso.",
+    "invalidCredentials": "E-mail ou senha inválidos.",
+    "emailTaken": "Este e-mail já está cadastrado.",
+    "invalidInvite": "Convite inválido ou expirado.",
+    "wrongPassword": "Senha incorreta.",
     "fileTooLarge": "Arquivo muito grande.",
     "invalidFileType": "Tipo de arquivo não suportado."
   }

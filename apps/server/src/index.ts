@@ -9,8 +9,11 @@ import { join } from "node:path";
 import { createApp } from "./app.ts";
 import { config } from "./lib/config.ts";
 import { runMigrations } from "./db/migrate.ts";
+import { ensureFirstAdmin } from "./lib/bootstrap.ts";
+import { db } from "./db/client.ts";
 
 runMigrations();
+await ensureFirstAdmin(db);
 
 const app = createApp();
 

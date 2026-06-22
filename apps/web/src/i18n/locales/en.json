@@ -101,9 +101,14 @@
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
+    "validation": "Invalid data.",
     "notFound": "Not found.",
     "unauthorized": "You need to log in to continue.",
     "forbidden": "You don't have permission for this.",
+    "invalidCredentials": "Invalid email or password.",
+    "emailTaken": "This email is already registered.",
+    "invalidInvite": "Invalid or expired invite.",
+    "wrongPassword": "Wrong password.",
     "fileTooLarge": "File too large.",
     "invalidFileType": "Unsupported file type."
   }

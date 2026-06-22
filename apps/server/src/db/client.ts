@@ -20,7 +20,7 @@ export function createDb(filename: string): DB {
   sqlite.exec("PRAGMA journal_mode = WAL;");
   sqlite.exec("PRAGMA foreign_keys = ON;");
   sqlite.exec("PRAGMA busy_timeout = 5000;");
-  const db = drizzle(sqlite, { schema }) as DB;
+  const db = drizzle(sqlite, { schema }) as unknown as DB;
   db.$sqlite = sqlite;
   return db;
 }
