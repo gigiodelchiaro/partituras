@@ -1,0 +1,110 @@
+{
+  "app": {
+    "name": "Partituras",
+    "tagline": "Acervo de partituras do coral"
+  },
+  "nav": {
+    "library": "Acervo",
+    "newPiece": "Nova peça",
+    "admin": "Administração",
+    "logout": "Sair",
+    "login": "Entrar"
+  },
+  "common": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "delete": "Excluir",
+    "edit": "Editar",
+    "create": "Criar",
+    "search": "Buscar",
+    "loading": "Carregando…",
+    "back": "Voltar",
+    "confirm": "Confirmar",
+    "yes": "Sim",
+    "no": "Não",
+    "optional": "opcional",
+    "required": "obrigatório"
+  },
+  "auth": {
+    "loginTitle": "Entrar",
+    "registerTitle": "Criar conta",
+    "email": "E-mail",
+    "password": "Senha",
+    "name": "Nome",
+    "loginButton": "Entrar",
+    "registerButton": "Criar conta",
+    "inviteRequired": "É necessário um convite para criar conta.",
+    "invalidCredentials": "E-mail ou senha inválidos.",
+    "loggedOut": "Você saiu da sua conta."
+  },
+  "library": {
+    "title": "Acervo",
+    "searchPlaceholder": "Buscar por título, compositor, arranjo…",
+    "filterTag": "Etiqueta",
+    "filterEnsemble": "Formação",
+    "empty": "Nenhuma peça encontrada.",
+    "addFirst": "Adicione sua primeira peça."
+  },
+  "piece": {
+    "title": "Título",
+    "composer": "Compositor",
+    "arranger": "Arranjo",
+    "language": "Idioma",
+    "ensemble": "Formação",
+    "description": "Descrição",
+    "youtubeUrl": "Link do YouTube (apresentação completa)",
+    "tags": "Etiquetas",
+    "parts": "Partes",
+    "fullScore": "Partitura completa",
+    "fullPerformance": "Apresentação completa",
+    "addPart": "Adicionar parte",
+    "partLabel": "Nome da parte",
+    "noParts": "Sem partes ainda.",
+    "createTitle": "Nova peça",
+    "editTitle": "Editar peça",
+    "deleteConfirm": "Excluir esta peça e todos os seus arquivos?"
+  },
+  "ensemble": {
+    "choir": "Coral",
+    "piano": "Piano",
+    "ensemble": "Conjunto",
+    "other": "Outro"
+  },
+  "asset": {
+    "pdf": "PDF",
+    "audio": "Áudio de ensaio",
+    "uploadPdf": "Enviar PDF",
+    "uploadAudio": "Enviar áudio",
+    "noPdf": "Sem PDF",
+    "noAudio": "Sem áudio",
+    "processing": "Processando arquivo…",
+    "savedSpace": "Economia de {percent}% no armazenamento"
+  },
+  "share": {
+    "title": "Link de compartilhamento",
+    "create": "Gerar link",
+    "password": "Senha (opcional)",
+    "expires": "Expira em",
+    "copied": "Link copiado!",
+    "enterPassword": "Digite a senha para visualizar.",
+    "wrongPassword": "Senha incorreta."
+  },
+  "admin": {
+    "title": "Administração",
+    "invites": "Convites",
+    "users": "Usuários",
+    "createInvite": "Criar convite",
+    "inviteLink": "Link do convite",
+    "role": "Função",
+    "roleAdmin": "Administrador",
+    "roleMember": "Membro"
+  },
+  "errors": {
+    "generic": "Algo deu errado. Tente novamente.",
+    "notFound": "Não encontrado.",
+    "unauthorized": "Você precisa entrar para continuar.",
+    "forbidden": "Você não tem permissão para isso.",
+    "fileTooLarge": "Arquivo muito grande.",
+    "invalidFileType": "Tipo de arquivo não suportado."
+  }
+}

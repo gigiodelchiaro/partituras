@@ -1,0 +1,110 @@
+{
+  "app": {
+    "name": "Partituras",
+    "tagline": "Choir score library"
+  },
+  "nav": {
+    "library": "Library",
+    "newPiece": "New piece",
+    "admin": "Admin",
+    "logout": "Log out",
+    "login": "Log in"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "search": "Search",
+    "loading": "Loading…",
+    "back": "Back",
+    "confirm": "Confirm",
+    "yes": "Yes",
+    "no": "No",
+    "optional": "optional",
+    "required": "required"
+  },
+  "auth": {
+    "loginTitle": "Log in",
+    "registerTitle": "Create account",
+    "email": "Email",
+    "password": "Password",
+    "name": "Name",
+    "loginButton": "Log in",
+    "registerButton": "Create account",
+    "inviteRequired": "An invite is required to create an account.",
+    "invalidCredentials": "Invalid email or password.",
+    "loggedOut": "You have been logged out."
+  },
+  "library": {
+    "title": "Library",
+    "searchPlaceholder": "Search by title, composer, arranger…",
+    "filterTag": "Tag",
+    "filterEnsemble": "Ensemble",
+    "empty": "No pieces found.",
+    "addFirst": "Add your first piece."
+  },
+  "piece": {
+    "title": "Title",
+    "composer": "Composer",
+    "arranger": "Arranger",
+    "language": "Language",
+    "ensemble": "Ensemble",
+    "description": "Description",
+    "youtubeUrl": "YouTube link (full performance)",
+    "tags": "Tags",
+    "parts": "Parts",
+    "fullScore": "Full score",
+    "fullPerformance": "Full performance",
+    "addPart": "Add part",
+    "partLabel": "Part name",
+    "noParts": "No parts yet.",
+    "createTitle": "New piece",
+    "editTitle": "Edit piece",
+    "deleteConfirm": "Delete this piece and all its files?"
+  },
+  "ensemble": {
+    "choir": "Choir",
+    "piano": "Piano",
+    "ensemble": "Ensemble",
+    "other": "Other"
+  },
+  "asset": {
+    "pdf": "PDF",
+    "audio": "Rehearsal audio",
+    "uploadPdf": "Upload PDF",
+    "uploadAudio": "Upload audio",
+    "noPdf": "No PDF",
+    "noAudio": "No audio",
+    "processing": "Processing file…",
+    "savedSpace": "{percent}% storage saved"
+  },
+  "share": {
+    "title": "Share link",
+    "create": "Generate link",
+    "password": "Password (optional)",
+    "expires": "Expires",
+    "copied": "Link copied!",
+    "enterPassword": "Enter the password to view.",
+    "wrongPassword": "Wrong password."
+  },
+  "admin": {
+    "title": "Admin",
+    "invites": "Invites",
+    "users": "Users",
+    "createInvite": "Create invite",
+    "inviteLink": "Invite link",
+    "role": "Role",
+    "roleAdmin": "Admin",
+    "roleMember": "Member"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "notFound": "Not found.",
+    "unauthorized": "You need to log in to continue.",
+    "forbidden": "You don't have permission for this.",
+    "fileTooLarge": "File too large.",
+    "invalidFileType": "Unsupported file type."
+  }
+}

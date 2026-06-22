@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+.bun/
+
+# build output
+dist/
+apps/web/dist/
+apps/server/dist/
+
+# data volume (sqlite db + uploads)
+data/
+*.sqlite
+*.sqlite-*
+*.db
+
+# env / local
+.env
+*.local
+.env.*.local
+
+# editor / os
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# test
+coverage/
