@@ -10,6 +10,7 @@ import { notFound } from "../lib/errors.ts";
 import { presetFor } from "../lib/ensembles.ts";
 import { getPieceDetail, listPieces, syncTags, syncPieceFts } from "../lib/pieces.ts";
 import { removePieceFts } from "../lib/search.ts";
+import { deletePieceFiles } from "../lib/storage.ts";
 
 const emptyToNull = (v?: string) => (v && v.length ? v : null);
 
@@ -88,9 +89,12 @@ export function pieceRoutes() {
 
   r.delete("/:id", async (c) => {
     const db = c.get("db");
-    const [deleted] = await db.delete(pieces).where(eq(pieces.id, c.req.param("id"))).returning({ id: pieces.id });
+    const id = c.req.param("id");
+    const [deleted] = await db.delete(pieces).where(eq(pieces.id, id)).returning({ id: pieces.id });
     if (!deleted) throw notFound();
     removePieceFts(db, deleted.id);
+    // Row cascade removes asset records; remove the files + piece dir from disk too.
+    await deletePieceFiles(deleted.id);
     return c.body(null, 204);
   });
 

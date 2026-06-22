@@ -17,6 +17,7 @@ import { authRoutes } from "./routes/auth.ts";
 import { inviteRoutes } from "./routes/invites.ts";
 import { pieceRoutes } from "./routes/pieces.ts";
 import { partRoutes } from "./routes/parts.ts";
+import { assetRoutes } from "./routes/assets.ts";
 import { metaRoutes } from "./routes/meta.ts";
 
 export function createApp(db: DB = defaultDb) {
@@ -41,6 +42,7 @@ export function createApp(db: DB = defaultDb) {
   api.route("/invites", inviteRoutes());
   api.route("/pieces", pieceRoutes());
   api.route("/parts", partRoutes());
+  api.route("/", assetRoutes());
   api.route("/", metaRoutes());
 
   app.route("/api", api);
