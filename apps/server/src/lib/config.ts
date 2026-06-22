@@ -4,7 +4,42 @@
  * All env reads happen here so the rest of the codebase depends on a single,
  * validated config object instead of scattered `process.env` lookups.
  */
-import { join, isAbsolute } from "node:path";
+import { join, isAbsolute, dirname } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+
+/**
+ * Load the monorepo-root `.env` regardless of the process cwd, so a single root
+ * `.env` works whether the server is started from the root, from `apps/server`,
+ * or via `bun run --filter`. Variables already present in the environment (e.g.
+ * injected by Docker/Compose) always take precedence.
+ */
+function loadRootEnv(): void {
+  let dir = import.meta.dir;
+  for (let i = 0; i < 6; i++) {
+    const pkg = join(dir, "package.json");
+    if (existsSync(pkg)) {
+      try {
+        const j = JSON.parse(readFileSync(pkg, "utf8"));
+        if (j.workspaces) {
+          const envPath = join(dir, ".env");
+          if (existsSync(envPath)) {
+            for (const line of readFileSync(envPath, "utf8").split("\n")) {
+              const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
+              if (m && m[1] && process.env[m[1]] === undefined) {
+                process.env[m[1]] = m[2]!.replace(/^["']|["']$/g, "");
+              }
+            }
+          }
+          return;
+        }
+      } catch {
+        /* ignore malformed package.json */
+      }
+    }
+    dir = dirname(dir);
+  }
+}
+loadRootEnv();
 
 function str(key: string, fallback?: string): string {
   const v = process.env[key];
