@@ -53,6 +53,32 @@ export interface EnsemblePreset {
   defaultParts: string[];
 }
 
+export interface ShareLink {
+  id: string;
+  pieceId: string;
+  token: string;
+  hasPassword: boolean;
+  expiresAt: string | null;
+  createdAt: string;
+  url: string;
+}
+
+export interface ShareViewResponse {
+  requiresPassword: boolean;
+  piece?: PieceDetail;
+}
+
+export interface Invite {
+  id: string;
+  token: string;
+  email: string | null;
+  role: "admin" | "member";
+  expiresAt: string | null;
+  usedAt: string | null;
+  createdAt: string;
+  link: string;
+}
+
 export interface PieceInput {
   title: string;
   composer?: string;

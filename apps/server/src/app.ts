@@ -15,9 +15,11 @@ import { HttpError } from "./lib/errors.ts";
 import { loadUser } from "./middleware/auth.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { inviteRoutes } from "./routes/invites.ts";
+import { userRoutes } from "./routes/users.ts";
 import { pieceRoutes } from "./routes/pieces.ts";
 import { partRoutes } from "./routes/parts.ts";
 import { assetRoutes } from "./routes/assets.ts";
+import { shareRoutes } from "./routes/shares.ts";
 import { metaRoutes } from "./routes/meta.ts";
 
 export function createApp(db: DB = defaultDb) {
@@ -40,9 +42,11 @@ export function createApp(db: DB = defaultDb) {
   api.get("/health", (c) => c.json({ ok: true, name: "partituras", env: config.nodeEnv }));
   api.route("/auth", authRoutes());
   api.route("/invites", inviteRoutes());
+  api.route("/users", userRoutes());
   api.route("/pieces", pieceRoutes());
   api.route("/parts", partRoutes());
   api.route("/", assetRoutes());
+  api.route("/", shareRoutes());
   api.route("/", metaRoutes());
 
   app.route("/api", api);

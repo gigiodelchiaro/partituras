@@ -9,6 +9,7 @@ import PdfViewer from "@/components/PdfViewer.vue";
 import PartPanel from "@/components/PartPanel.vue";
 import YouTubeEmbed from "@/components/YouTubeEmbed.vue";
 import UploadButton from "@/components/UploadButton.vue";
+import ShareManager from "@/components/ShareManager.vue";
 
 const { t } = useI18n();
 const route = useRoute();
@@ -73,6 +74,7 @@ async function onDeletePiece() {
         </div>
       </div>
       <div class="ml-auto flex gap-2">
+        <ShareManager :piece-id="id" />
         <RouterLink :to="{ name: 'piece-edit', params: { id } }" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700">{{ t("common.edit") }}</RouterLink>
         <button type="button" class="rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950" @click="onDeletePiece">{{ t("common.delete") }}</button>
       </div>
