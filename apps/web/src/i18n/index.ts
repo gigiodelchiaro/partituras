@@ -12,8 +12,16 @@ export type Locale = (typeof SUPPORTED_LOCALES)[number];
 const STORAGE_KEY = "partituras.locale";
 export const DEFAULT_LOCALE: Locale = "pt-BR";
 
+function safeStorage(): Storage | null {
+  try {
+    return typeof localStorage !== "undefined" && typeof localStorage.getItem === "function" ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
 function detectLocale(): Locale {
-  const saved = localStorage.getItem(STORAGE_KEY);
+  const saved = safeStorage()?.getItem(STORAGE_KEY);
   if (saved && SUPPORTED_LOCALES.includes(saved as Locale)) return saved as Locale;
   return DEFAULT_LOCALE;
 }
@@ -27,9 +35,11 @@ export const i18n = createI18n({
 
 export function setLocale(locale: Locale) {
   i18n.global.locale.value = locale;
-  localStorage.setItem(STORAGE_KEY, locale);
-  document.documentElement.setAttribute("lang", locale);
+  safeStorage()?.setItem(STORAGE_KEY, locale);
+  if (typeof document !== "undefined") document.documentElement.setAttribute("lang", locale);
 }
 
 // Apply the detected locale to <html lang> on first load.
-document.documentElement.setAttribute("lang", i18n.global.locale.value);
+if (typeof document !== "undefined") {
+  document.documentElement.setAttribute("lang", i18n.global.locale.value);
+}

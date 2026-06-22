@@ -15,6 +15,9 @@ import { HttpError } from "./lib/errors.ts";
 import { loadUser } from "./middleware/auth.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { inviteRoutes } from "./routes/invites.ts";
+import { pieceRoutes } from "./routes/pieces.ts";
+import { partRoutes } from "./routes/parts.ts";
+import { metaRoutes } from "./routes/meta.ts";
 
 export function createApp(db: DB = defaultDb) {
   const app = new Hono<AppEnv>();
@@ -36,6 +39,9 @@ export function createApp(db: DB = defaultDb) {
   api.get("/health", (c) => c.json({ ok: true, name: "partituras", env: config.nodeEnv }));
   api.route("/auth", authRoutes());
   api.route("/invites", inviteRoutes());
+  api.route("/pieces", pieceRoutes());
+  api.route("/parts", partRoutes());
+  api.route("/", metaRoutes());
 
   app.route("/api", api);
 

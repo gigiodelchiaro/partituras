@@ -1,0 +1,119 @@
+/** Piece CRUD + nested part creation. All routes require authentication. */
+import { Hono } from "hono";
+import { eq, max } from "drizzle-orm";
+import type { AppEnv } from "../types.ts";
+import { pieces, parts } from "../db/schema.ts";
+import { parse } from "../lib/validate.ts";
+import { pieceCreateSchema, pieceUpdateSchema, partCreateSchema } from "../validators/pieces.ts";
+import { requireAuth } from "../middleware/auth.ts";
+import { notFound } from "../lib/errors.ts";
+import { presetFor } from "../lib/ensembles.ts";
+import { getPieceDetail, listPieces, syncTags, syncPieceFts } from "../lib/pieces.ts";
+import { removePieceFts } from "../lib/search.ts";
+
+const emptyToNull = (v?: string) => (v && v.length ? v : null);
+
+export function pieceRoutes() {
+  const r = new Hono<AppEnv>();
+  r.use("*", requireAuth);
+
+  r.get("/", async (c) => {
+    const { q, tag, ensemble } = c.req.query();
+    return c.json(await listPieces(c.get("db"), { q, tag, ensemble }));
+  });
+
+  r.get("/:id", async (c) => {
+    const detail = await getPieceDetail(c.get("db"), c.req.param("id"));
+    if (!detail) throw notFound();
+    return c.json(detail);
+  });
+
+  r.post("/", async (c) => {
+    const input = parse(pieceCreateSchema, await c.req.json());
+    const db = c.get("db");
+
+    const [piece] = await db
+      .insert(pieces)
+      .values({
+        title: input.title,
+        composer: emptyToNull(input.composer),
+        arranger: emptyToNull(input.arranger),
+        language: emptyToNull(input.language),
+        ensembleType: input.ensembleType,
+        description: emptyToNull(input.description),
+        youtubeUrl: emptyToNull(input.youtubeUrl),
+        createdBy: c.get("user")!.id,
+      })
+      .returning();
+
+    // Use provided parts, or fall back to the ensemble preset's defaults.
+    const labels = input.parts?.length
+      ? input.parts.map((p, i) => ({ label: p.label, sortOrder: p.sortOrder ?? i }))
+      : presetFor(input.ensembleType).defaultParts.map((label, i) => ({ label, sortOrder: i }));
+    if (labels.length) {
+      await db.insert(parts).values(labels.map((l) => ({ pieceId: piece!.id, ...l })));
+    }
+
+    if (input.tags?.length) await syncTags(db, piece!.id, input.tags);
+    await syncPieceFts(db, piece!.id);
+    return c.json(await getPieceDetail(db, piece!.id), 201);
+  });
+
+  r.patch("/:id", async (c) => {
+    const id = c.req.param("id");
+    const input = parse(pieceUpdateSchema, await c.req.json());
+    const db = c.get("db");
+
+    const [existing] = await db.select({ id: pieces.id }).from(pieces).where(eq(pieces.id, id)).limit(1);
+    if (!existing) throw notFound();
+
+    await db
+      .update(pieces)
+      .set({
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.composer !== undefined ? { composer: emptyToNull(input.composer) } : {}),
+        ...(input.arranger !== undefined ? { arranger: emptyToNull(input.arranger) } : {}),
+        ...(input.language !== undefined ? { language: emptyToNull(input.language) } : {}),
+        ...(input.ensembleType !== undefined ? { ensembleType: input.ensembleType } : {}),
+        ...(input.description !== undefined ? { description: emptyToNull(input.description) } : {}),
+        ...(input.youtubeUrl !== undefined ? { youtubeUrl: emptyToNull(input.youtubeUrl) } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(pieces.id, id));
+
+    if (input.tags !== undefined) await syncTags(db, id, input.tags);
+    await syncPieceFts(db, id);
+    return c.json(await getPieceDetail(db, id));
+  });
+
+  r.delete("/:id", async (c) => {
+    const db = c.get("db");
+    const [deleted] = await db.delete(pieces).where(eq(pieces.id, c.req.param("id"))).returning({ id: pieces.id });
+    if (!deleted) throw notFound();
+    removePieceFts(db, deleted.id);
+    return c.body(null, 204);
+  });
+
+  // Add a part to an existing piece (appended after the current last part).
+  r.post("/:id/parts", async (c) => {
+    const pieceId = c.req.param("id");
+    const input = parse(partCreateSchema, await c.req.json());
+    const db = c.get("db");
+
+    const [piece] = await db.select({ id: pieces.id }).from(pieces).where(eq(pieces.id, pieceId)).limit(1);
+    if (!piece) throw notFound();
+
+    const orderRows = await db
+      .select({ maxOrder: max(parts.sortOrder) })
+      .from(parts)
+      .where(eq(parts.pieceId, pieceId));
+    const nextOrder = (orderRows[0]?.maxOrder ?? -1) + 1;
+    const [part] = await db
+      .insert(parts)
+      .values({ pieceId, label: input.label, sortOrder: input.sortOrder ?? nextOrder })
+      .returning();
+    return c.json(part, 201);
+  });
+
+  return r;
+}
