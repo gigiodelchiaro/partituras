@@ -27,8 +27,34 @@ bun run dev:web             # Vite dev server on :5173 (proxies /api)
 - `bun run db:migrate` — apply migrations + FTS5 setup
 - `bun run seed` — create the first admin from env vars
 
+## Deploy (Docker)
+
+The runtime image bundles `ffmpeg` + `ghostscript` for media processing and
+serves both the API and the built SPA on one port.
+
+```sh
+cp .env.example .env        # set SESSION_SECRET, ADMIN_*, and DOMAIN
+docker compose up -d --build
+```
+
+- **With a domain**: set `DOMAIN` in `.env`; Caddy obtains HTTPS automatically and
+  proxies to the app.
+- **Without a domain**: comment out the `caddy` service in `docker-compose.yml`,
+  add `ports: ["3000:3000"]` to `app`, and front it with a Cloudflare Tunnel /
+  Tailscale. (Set `APP_ORIGIN` so share links use the right URL.)
+
+Data (SQLite + uploads) lives in the `./data` volume. Migrations and the
+first-admin bootstrap run automatically on startup.
+
+### Backups
+
+```sh
+DATA_DIR=./data scripts/backup.sh        # snapshot db + uploads, keep last 14
+# cron: 0 3 * * * cd /srv/partituras && DATA_DIR=./data scripts/backup.sh >> backup.log 2>&1
+```
+
 ## Docs
 
 - `docs/ARCHITECTURE.md` — data model, module boundaries, decisions
 - `docs/USER_GUIDE.pt-BR.md` — guia do usuário final
-- `PLAN.md` — full build plan
+- `PLAN.md` — full build plan (incl. optional M9: Verovio notation/playback)

@@ -1,0 +1,14 @@
+# Caddy reverse proxy with automatic HTTPS.
+# DOMAIN comes from the environment (see docker-compose.yml / .env).
+# Without a domain, replace `{$DOMAIN}` with `:80` for plain HTTP.
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Stream large media without buffering; allow big uploads.
+	request_body {
+		max_size 60MB
+	}
+
+	reverse_proxy app:3000
+}

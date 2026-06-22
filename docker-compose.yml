@@ -1,0 +1,46 @@
+# Partituras — production compose.
+#
+# With a domain: set DOMAIN in .env and run `docker compose up -d --build`.
+# Caddy will obtain HTTPS automatically.
+#
+# Without a domain: comment out the `caddy` service and add a port mapping to
+# `app` (e.g. `ports: ["3000:3000"]`), then put it behind a tunnel (Cloudflare
+# Tunnel / Tailscale) — see PLAN.md.
+
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      - DATA_DIR=/data
+      - NODE_ENV=production
+    volumes:
+      - ./data:/data
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
