@@ -1,9 +1,109 @@
 @import "tailwindcss";
 
+/*
+ * Manual dark mode: instead of following prefers-color-scheme, the `dark`
+ * variant keys off a `.dark` class on <html> that useTheme() controls. This
+ * lets users force light/dark/system from the UI.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Brand identity. A deep violet primary (warm, a touch "concert hall") with an
+ * amber accent for highlights. Semantic `brand`/`accent` scales so views never
+ * hard-code a raw palette name — re-skinning is a one-file change.
+ */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* The brand scale resolves to runtime CSS vars (--brand-*) so the user-picked
+     accent flows through every brand-* utility. The vars are defined per accent
+     below; switching data-accent on <html> re-skins the whole app. */
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-brand-950: var(--brand-950);
+
+  --color-accent-400: #fbbf24;
+  --color-accent-500: #f59e0b;
+  --color-accent-600: #d97706;
+}
+
+/* Accent palettes (standard Tailwind scales). The default — no data-accent, or
+   data-accent="sky" — is brand sky. useAccent() sets the attribute on <html>
+   from localStorage at startup (no flash). */
+:root,
+[data-accent="sky"] {
+  --brand-50: #f0f9ff; --brand-100: #e0f2fe; --brand-200: #bae6fd; --brand-300: #7dd3fc;
+  --brand-400: #38bdf8; --brand-500: #0ea5e9; --brand-600: #0284c7; --brand-700: #0369a1;
+  --brand-800: #075985; --brand-900: #0c4a6e; --brand-950: #082f49;
+}
+[data-accent="violet"] {
+  --brand-50: #f5f3ff; --brand-100: #ede9fe; --brand-200: #ddd6fe; --brand-300: #c4b5fd;
+  --brand-400: #a78bfa; --brand-500: #8b5cf6; --brand-600: #7c3aed; --brand-700: #6d28d9;
+  --brand-800: #5b21b6; --brand-900: #4c1d95; --brand-950: #2e1065;
+}
+[data-accent="indigo"] {
+  --brand-50: #eef2ff; --brand-100: #e0e7ff; --brand-200: #c7d2fe; --brand-300: #a5b4fc;
+  --brand-400: #818cf8; --brand-500: #6366f1; --brand-600: #4f46e5; --brand-700: #4338ca;
+  --brand-800: #3730a3; --brand-900: #312e81; --brand-950: #1e1b4b;
+}
+[data-accent="emerald"] {
+  --brand-50: #ecfdf5; --brand-100: #d1fae5; --brand-200: #a7f3d0; --brand-300: #6ee7b7;
+  --brand-400: #34d399; --brand-500: #10b981; --brand-600: #059669; --brand-700: #047857;
+  --brand-800: #065f46; --brand-900: #064e3b; --brand-950: #022c22;
+}
+[data-accent="rose"] {
+  --brand-50: #fff1f2; --brand-100: #ffe4e6; --brand-200: #fecdd3; --brand-300: #fda4af;
+  --brand-400: #fb7185; --brand-500: #f43f5e; --brand-600: #e11d48; --brand-700: #be123c;
+  --brand-800: #9f1239; --brand-900: #881337; --brand-950: #4c0519;
+}
+[data-accent="teal"] {
+  --brand-50: #f0fdfa; --brand-100: #ccfbf1; --brand-200: #99f6e4; --brand-300: #5eead4;
+  --brand-400: #2dd4bf; --brand-500: #14b8a6; --brand-600: #0d9488; --brand-700: #0f766e;
+  --brand-800: #115e59; --brand-900: #134e4a; --brand-950: #042f2e;
+}
+
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+
+html {
+  font-family: var(--font-sans);
+}
+
+/* Tailwind v4's Preflight sets buttons to cursor:default; restore the pointer so
+   every clickable control still reads as clickable. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+}
+
+/* Consistent, visible focus ring for keyboard users across the app. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-white dark:ring-offset-stone-950;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

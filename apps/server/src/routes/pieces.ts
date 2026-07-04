@@ -1,14 +1,14 @@
 /** Piece CRUD + nested part creation. All routes require authentication. */
 import { Hono } from "hono";
-import { eq, max } from "drizzle-orm";
+import { and, eq, max } from "drizzle-orm";
 import type { AppEnv } from "../types.ts";
-import { pieces, parts } from "../db/schema.ts";
+import { pieces, parts, shareLinks } from "../db/schema.ts";
 import { parse } from "../lib/validate.ts";
 import { pieceCreateSchema, pieceUpdateSchema, partCreateSchema } from "../validators/pieces.ts";
 import { requireAuth } from "../middleware/auth.ts";
 import { notFound } from "../lib/errors.ts";
 import { presetFor } from "../lib/ensembles.ts";
-import { getPieceDetail, listPieces, syncTags, syncPieceFts } from "../lib/pieces.ts";
+import { getPieceDetail, listPieces, syncTags, syncPieceFts, pruneOrphanTags } from "../lib/pieces.ts";
 import { removePieceFts } from "../lib/search.ts";
 import { deletePieceFiles } from "../lib/storage.ts";
 
@@ -39,9 +39,13 @@ export function pieceRoutes() {
         title: input.title,
         composer: emptyToNull(input.composer),
         arranger: emptyToNull(input.arranger),
+        lyricist: emptyToNull(input.lyricist),
         language: emptyToNull(input.language),
         ensembleType: input.ensembleType,
         description: emptyToNull(input.description),
+        altTitles: emptyToNull(input.altTitles),
+        lyrics: emptyToNull(input.lyrics),
+        biblicalReference: emptyToNull(input.biblicalReference),
         youtubeUrl: emptyToNull(input.youtubeUrl),
         createdBy: c.get("user")!.id,
       })
@@ -74,9 +78,13 @@ export function pieceRoutes() {
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.composer !== undefined ? { composer: emptyToNull(input.composer) } : {}),
         ...(input.arranger !== undefined ? { arranger: emptyToNull(input.arranger) } : {}),
+        ...(input.lyricist !== undefined ? { lyricist: emptyToNull(input.lyricist) } : {}),
         ...(input.language !== undefined ? { language: emptyToNull(input.language) } : {}),
         ...(input.ensembleType !== undefined ? { ensembleType: input.ensembleType } : {}),
         ...(input.description !== undefined ? { description: emptyToNull(input.description) } : {}),
+        ...(input.altTitles !== undefined ? { altTitles: emptyToNull(input.altTitles) } : {}),
+        ...(input.lyrics !== undefined ? { lyrics: emptyToNull(input.lyrics) } : {}),
+        ...(input.biblicalReference !== undefined ? { biblicalReference: emptyToNull(input.biblicalReference) } : {}),
         ...(input.youtubeUrl !== undefined ? { youtubeUrl: emptyToNull(input.youtubeUrl) } : {}),
         updatedAt: new Date(),
       })
@@ -93,6 +101,11 @@ export function pieceRoutes() {
     const [deleted] = await db.delete(pieces).where(eq(pieces.id, id)).returning({ id: pieces.id });
     if (!deleted) throw notFound();
     removePieceFts(db, deleted.id);
+    // The piece_tags + playlist_items rows cascade away; share links are
+    // polymorphic (no FK), so drop this piece's shares explicitly.
+    await db.delete(shareLinks).where(and(eq(shareLinks.targetType, "piece"), eq(shareLinks.targetId, deleted.id)));
+    // Drop any tag left unreferenced.
+    await pruneOrphanTags(db);
     // Row cascade removes asset records; remove the files + piece dir from disk too.
     await deletePieceFiles(deleted.id);
     return c.body(null, 204);

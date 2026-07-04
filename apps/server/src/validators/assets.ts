@@ -3,16 +3,25 @@ import type { AssetKind } from "../db/schema.ts";
 import { HttpError } from "../lib/errors.ts";
 import { config } from "../lib/config.ts";
 
-export const assetKindEnum = z.enum(["full_score_pdf", "part_pdf", "part_audio", "musicxml", "other"]);
+export const assetKindEnum = z.enum(["pdf", "audio", "musicxml", "other"]);
 
 /** Allowed input extensions per kind (input formats; audio is transcoded). */
 const ALLOWED_EXT: Record<AssetKind, string[] | null> = {
-  full_score_pdf: [".pdf"],
-  part_pdf: [".pdf"],
-  part_audio: [".mp3", ".m4a", ".aac", ".wav", ".ogg", ".oga", ".opus", ".webm", ".flac"],
+  pdf: [".pdf"],
+  audio: [".mp3", ".m4a", ".aac", ".wav", ".ogg", ".oga", ".opus", ".webm", ".flac"],
   musicxml: [".xml", ".musicxml", ".mxl"],
   other: null, // anything
 };
+
+/** Reassign an asset to a part: an existing part id, null to unbind, or a new label. */
+export const assetUpdateSchema = z
+  .object({
+    partId: z.string().nullable().optional(),
+    newPartLabel: z.string().trim().min(1).max(80).optional(),
+  })
+  .refine((v) => v.partId !== undefined || v.newPartLabel !== undefined, {
+    message: "partId or newPartLabel required",
+  });
 
 function ext(name: string): string {
   const i = name.lastIndexOf(".");

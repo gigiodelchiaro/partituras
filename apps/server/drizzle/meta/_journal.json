@@ -8,6 +8,48 @@
       "when": 1782145932876,
       "tag": "0000_light_paibok",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1782200000000,
+      "tag": "0001_add_lyrics_and_biblical_reference",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1782260000000,
+      "tag": "0002_add_lyricist",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1782320000000,
+      "tag": "0003_playlists_polymorphic_shares",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1782380000000,
+      "tag": "0004_collapse_asset_kinds",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1782390000000,
+      "tag": "0005_asset_derived_from",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1782400000000,
+      "tag": "0006_alt_titles_and_part_aliases",
+      "breakpoints": true
     }
   ]
 }

@@ -12,27 +12,39 @@ O acesso é **somente por convite** — não há cadastro aberto.
    clique em **Criar conta**. Você já entra automaticamente.
 3. Nas próximas vezes, use **Entrar** com seu e-mail e senha.
 
-Para trocar o idioma (Português/Inglês), use o seletor **PT/EN** no canto superior.
+Para trocar o idioma (Português/Inglês) e o tema, use **Configurações**
+(ícone de engrenagem no canto superior). Nas telas de login, há também o seletor
+**PT/EN**.
 
 ## O acervo
 
 A tela inicial mostra todas as peças em cartões. Você pode:
 
-- **Buscar** por título, compositor ou arranjo na barra de busca (a busca ignora
-  acentos e encontra trechos do início das palavras).
+- **Buscar** por título, compositor, arranjo, **letra** ou **referência bíblica**
+  na barra de busca (a busca ignora acentos e encontra trechos do início das
+  palavras).
 - **Filtrar** por **formação** (Coral, Piano, Conjunto, Outro) e por **etiqueta**.
 - Clicar em um cartão para abrir a peça.
 
 ## Criar uma peça
 
 1. Clique em **+ Nova peça**.
-2. Preencha **título** e, se quiser, **compositor**, **arranjo**, **idioma**,
-   **descrição** e o **link do YouTube** da apresentação completa.
-3. Escolha a **formação**. Ao escolher *Coral*, as partes **Soprano, Contralto,
-   Tenor e Baixo** já são preenchidas automaticamente. Você pode adicionar,
-   renomear ou remover partes livremente.
-4. Adicione **etiquetas** separadas por vírgula (ex.: `sacra, natal`).
-5. Clique em **Salvar**. Você vai para a página da peça.
+2. (Opcional) Cole o **link do YouTube** da apresentação. O sistema busca o
+   **título** e o **canal** do vídeo e preenche o título automaticamente quando
+   ele ainda está vazio (use **Usar como título** para substituir).
+3. Preencha **título** e, se quiser, **compositor** e **arranjo** (com sugestões
+   dos nomes já usados), **idioma** (lista pré-definida — Português, Latim, etc.),
+   **referência bíblica** (escolha o **livro** pela abreviação católica e digite
+   **capítulo,versículo** — ex.: `Sl 23,1-6`; marque **Cf.** quando não for uma
+   citação exata; é possível somar várias referências), a **letra** e uma
+   **descrição**.
+4. Escolha a **formação**. Ao escolher *Coral*, as partes **Soprano, Contralto,
+   Tenor e Baixo** já são preenchidas automaticamente. Use as setas para
+   **reordenar**, o lápis/campo para renomear e a lixeira para remover.
+5. Adicione **etiquetas** digitando e pressionando **Enter**; reaproveite as
+   existentes pela lista de sugestões. Etiquetas que deixam de ser usadas por
+   qualquer peça são removidas automaticamente.
+6. Clique em **Salvar**. Você vai para a página da peça.
 
 > A escolha da formação só pode ser feita na criação. As partes podem ser
 > editadas depois.
@@ -76,6 +88,20 @@ No menu **Administração** você pode:
   opcionalmente vinculando a um e-mail). Copie o link e envie à pessoa.
 - **Revogar** convites (✕).
 - Ver a lista de **usuários**.
+
+## Configurações
+
+No ícone de **engrenagem** (canto superior direito) você encontra:
+
+- **Aparência** — escolha o tema **claro**, **escuro** ou **automático** (segue o
+  sistema). A preferência fica salva neste navegador.
+- **Idioma** — alterne entre **Português (Brasil)** e **English**.
+- **Banco de dados** (apenas administradores):
+  - **Exportar backup** — baixa um arquivo `.tar.gz` com **tudo** (banco de dados
+    + arquivos enviados). Guarde-o em local seguro.
+  - **Importar backup** — restaura a partir de um arquivo exportado. **Atenção:**
+    isso **substitui todos os dados atuais** e **reinicia o servidor**; você
+    precisará entrar novamente. Confirme apenas se tiver certeza.
 
 ## Dúvidas comuns
 

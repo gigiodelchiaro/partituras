@@ -20,9 +20,21 @@ export async function syncPieceFts(db: DB, pieceId: string): Promise<void> {
   const tagsText = tagRows.map((t) => t.name).join(" ");
 
   db.$sqlite.run(
-    `INSERT INTO pieces_fts (piece_id, title, composer, arranger, description, tags_text)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [pieceId, piece.title, piece.composer ?? "", piece.arranger ?? "", piece.description ?? "", tagsText],
+    `INSERT INTO pieces_fts (piece_id, title, composer, arranger, lyricist, description, lyrics, biblical_reference, tags_text)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      pieceId,
+      // Fold alternative titles into the title field so a piece is found by any
+      // of its names — no extra FTS column needed.
+      [piece.title, piece.altTitles].filter(Boolean).join(" "),
+      piece.composer ?? "",
+      piece.arranger ?? "",
+      piece.lyricist ?? "",
+      piece.description ?? "",
+      piece.lyrics ?? "",
+      piece.biblicalReference ?? "",
+      tagsText,
+    ],
   );
 }
 

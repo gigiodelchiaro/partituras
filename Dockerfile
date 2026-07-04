@@ -20,9 +20,12 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV DATA_DIR=/data
 
-# Media processing tools (audio transcode + PDF compression).
+# Media processing tools: audio transcode (ffmpeg); score-PDF optimiser —
+# ghostscript (grayscale), poppler-utils (pdffonts/pdftoppm), imagemagick
+# (threshold), libtiff-tools (tiff2pdf, CCITT G4 → PDF).
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends ffmpeg ghostscript \
+  && apt-get install -y --no-install-recommends \
+       ffmpeg ghostscript poppler-utils imagemagick libtiff-tools \
   && rm -rf /var/lib/apt/lists/*
 
 # App: deps, server source, built SPA, migrations.

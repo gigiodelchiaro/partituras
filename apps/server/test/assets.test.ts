@@ -19,6 +19,17 @@ const PDF_BYTES = new TextEncoder().encode(
     "xref\n0 4\n0000000000 65535 f \ntrailer<</Root 1 0 R/Size 4>>\n%%EOF\n",
 );
 
+// A minimal but valid 2-voice MusicXML for the notation-derive path.
+const MUSICXML = new TextEncoder().encode(
+  `<?xml version="1.0"?><score-partwise version="3.1"><part-list>` +
+    `<score-part id="P1"><part-name>Soprano</part-name></score-part>` +
+    `<score-part id="P2"><part-name>Alto</part-name></score-part></part-list>` +
+    `<part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>` +
+    `<note><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration><type>quarter</type></note></measure></part>` +
+    `<part id="P2"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>` +
+    `<note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note></measure></part></score-partwise>`,
+);
+
 let WAV_BYTES: Uint8Array;
 
 beforeAll(async () => {
@@ -61,7 +72,7 @@ describe("asset upload + processing", () => {
   });
 
   it("transcodes audio uploads to Opus (audio/ogg)", async () => {
-    const asset = await body(await upload("part_audio", "rehearsal.wav", WAV_BYTES, "audio/wav"));
+    const asset = await body(await upload("audio", "rehearsal.wav", WAV_BYTES, "audio/wav"));
     expect(asset.mime).toBe("audio/ogg");
     expect(asset.filename.endsWith(".opus")).toBe(true);
     expect(asset.sizeBytes).toBeGreaterThan(0);
@@ -69,9 +80,9 @@ describe("asset upload + processing", () => {
   });
 
   it("stores PDFs as application/pdf (compressed or original, whichever is smaller)", async () => {
-    const asset = await body(await upload("full_score_pdf", "score.pdf", PDF_BYTES, "application/pdf"));
+    const asset = await body(await upload("pdf", "score.pdf", PDF_BYTES, "application/pdf"));
     expect(asset.mime).toBe("application/pdf");
-    expect(asset.kind).toBe("full_score_pdf");
+    expect(asset.kind).toBe("pdf");
     expect(asset.sizeBytes).toBeGreaterThan(0);
   });
 
@@ -83,21 +94,72 @@ describe("asset upload + processing", () => {
   });
 
   it("rejects a file whose extension doesn't match the kind", async () => {
-    const res = await upload("part_pdf", "track.mp3", new Uint8Array([1, 2, 3]), "audio/mpeg");
+    const res = await upload("pdf", "track.mp3", new Uint8Array([1, 2, 3]), "audio/mpeg");
     expect(res.status).toBe(415);
   });
 
   it("binds an asset to a part when partId is given", async () => {
     const detail = await body(await req(app, `/api/pieces/${pieceId}`, { cookie }));
     const partId = detail.parts[0].id;
-    const asset = await body(await upload("part_pdf", "soprano.pdf", PDF_BYTES, "application/pdf", { partId }));
+    const asset = await body(await upload("pdf", "soprano.pdf", PDF_BYTES, "application/pdf", { partId }));
     expect(asset.partId).toBe(partId);
+  });
+
+  it("reassigns an asset: to an existing part, to a new part, and back to none", async () => {
+    const detail = await body(await req(app, `/api/pieces/${pieceId}`, { cookie }));
+    const partId = detail.parts[0].id;
+    const asset = await body(await upload("pdf", "score.pdf", PDF_BYTES, "application/pdf"));
+    expect(asset.partId).toBeNull();
+
+    // To an existing part.
+    let res = await body(await req(app, `/api/assets/${asset.id}`, { method: "PATCH", body: { partId }, cookie }));
+    expect(res.partId).toBe(partId);
+
+    // To a brand-new part (created inline). Use a label the ensemble preset won't seed.
+    res = await body(await req(app, `/api/assets/${asset.id}`, { method: "PATCH", body: { newPartLabel: "Descant" }, cookie }));
+    const after = await body(await req(app, `/api/pieces/${pieceId}`, { cookie }));
+    const descant = after.parts.find((p: any) => p.label === "Descant");
+    expect(descant).toBeTruthy();
+    expect(res.partId).toBe(descant.id);
+
+    // Back to unassigned.
+    res = await body(await req(app, `/api/assets/${asset.id}`, { method: "PATCH", body: { partId: null }, cookie }));
+    expect(res.partId).toBeNull();
+  });
+
+  it("derives a full-score PDF + per-voice PDFs from MusicXML", async () => {
+    const xml = await body(await upload("musicxml", "song.musicxml", MUSICXML, "application/xml"));
+    const created = await body(await req(app, `/api/assets/${xml.id}/derive`, { method: "POST", cookie }));
+    // 1 full score (no part) + 2 per-voice PDFs.
+    expect(created.length).toBe(3);
+    expect(created.every((a: any) => a.kind === "pdf" && a.derivedFromAssetId === xml.id)).toBe(true);
+    expect(created.filter((a: any) => a.partId === null).length).toBe(1);
+
+    const detail = await body(await req(app, `/api/pieces/${pieceId}`, { cookie }));
+    const labels = detail.parts.map((p: any) => p.label);
+    expect(labels).toContain("Soprano");
+    expect(labels).toContain("Alto");
+
+    // Re-deriving is idempotent (clears the prior set, not piling up).
+    const again = await body(await req(app, `/api/assets/${xml.id}/derive`, { method: "POST", cookie }));
+    expect(again.length).toBe(3);
+    const reloaded = await body(await req(app, `/api/pieces/${pieceId}`, { cookie }));
+    expect(reloaded.assets.filter((a: any) => a.derivedFromAssetId === xml.id).length).toBe(3);
+  }, 20_000);
+
+  it("rejects reassigning to a part from another piece", async () => {
+    const other = (await body(await req(app, "/api/pieces", { body: { title: "Other" }, cookie }))).id;
+    const otherDetail = await body(await req(app, `/api/pieces/${other}`, { cookie }));
+    const foreignPart = otherDetail.parts[0]?.id;
+    const asset = await body(await upload("pdf", "score.pdf", PDF_BYTES, "application/pdf"));
+    const res = await req(app, `/api/assets/${asset.id}`, { method: "PATCH", body: { partId: foreignPart }, cookie });
+    expect(res.status).toBe(400);
   });
 });
 
 describe("asset streaming + delete", () => {
   it("streams the file and supports Range requests", async () => {
-    const asset = await body(await upload("full_score_pdf", "score.pdf", PDF_BYTES, "application/pdf"));
+    const asset = await body(await upload("pdf", "score.pdf", PDF_BYTES, "application/pdf"));
 
     const full = await app.request(`/api/assets/${asset.id}`, { headers: { Cookie: cookie } });
     expect(full.status).toBe(200);
@@ -110,12 +172,12 @@ describe("asset streaming + delete", () => {
   });
 
   it("requires auth to download", async () => {
-    const asset = await body(await upload("full_score_pdf", "score.pdf", PDF_BYTES, "application/pdf"));
+    const asset = await body(await upload("pdf", "score.pdf", PDF_BYTES, "application/pdf"));
     expect((await app.request(`/api/assets/${asset.id}`)).status).toBe(401);
   });
 
   it("deletes the asset and its file", async () => {
-    const asset = await body(await upload("full_score_pdf", "score.pdf", PDF_BYTES, "application/pdf"));
+    const asset = await body(await upload("pdf", "score.pdf", PDF_BYTES, "application/pdf"));
     const del = await req(app, `/api/assets/${asset.id}`, { method: "DELETE", cookie });
     expect(del.status).toBe(204);
     expect((await app.request(`/api/assets/${asset.id}`, { headers: { Cookie: cookie } })).status).toBe(404);
@@ -123,7 +185,7 @@ describe("asset streaming + delete", () => {
   });
 
   it("removes asset files when the piece is deleted", async () => {
-    const asset = await body(await upload("full_score_pdf", "score.pdf", PDF_BYTES, "application/pdf"));
+    const asset = await body(await upload("pdf", "score.pdf", PDF_BYTES, "application/pdf"));
     const path = join(config.uploadsDir, asset.storagePath);
     expect(await Bun.file(path).exists()).toBe(true);
     await req(app, `/api/pieces/${pieceId}`, { method: "DELETE", cookie });

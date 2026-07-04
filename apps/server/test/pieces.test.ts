@@ -48,6 +48,20 @@ describe("ensemble presets drive default parts", () => {
   });
 });
 
+describe("list exposes asset kinds", () => {
+  it("reports the distinct asset kinds a piece holds", async () => {
+    const piece = await body(await create({ title: "With files" }));
+    const fd = new FormData();
+    fd.append("kind", "pdf");
+    fd.append("file", new File([new TextEncoder().encode("%PDF-1.4\n%%EOF\n")], "s.pdf", { type: "application/pdf" }));
+    await app.request(`/api/pieces/${piece.id}/assets`, { method: "POST", headers: { Cookie: cookie }, body: fd });
+
+    const list = await body(await req(app, "/api/pieces", { cookie }));
+    const row = list.find((p: any) => p.id === piece.id);
+    expect(row.assetKinds).toEqual(["pdf"]);
+  });
+});
+
 describe("search + filters", () => {
   beforeEach(async () => {
     await create({ title: "Ave Maria", composer: "Schubert", tags: ["sacra"] });
@@ -90,6 +104,56 @@ describe("update + delete keep search in sync", () => {
     expect(del.status).toBe(204);
     expect((await body(await req(app, "/api/pieces?q=temporary", { cookie }))).length).toBe(0);
     expect((await req(app, `/api/pieces/${piece.id}`, { cookie })).status).toBe(404);
+  });
+});
+
+describe("lyrics + biblical reference", () => {
+  it("stores and returns lyrics and the biblical reference", async () => {
+    const piece = await body(
+      await create({
+        title: "Salmo 23",
+        ensembleType: "choir",
+        lyrics: "O Senhor é o meu pastor\nnada me faltará",
+        biblicalReference: "Sl 23,1",
+      }),
+    );
+    const detail = await body(await req(app, `/api/pieces/${piece.id}`, { cookie }));
+    expect(detail.lyrics).toContain("meu pastor");
+    expect(detail.biblicalReference).toBe("Sl 23,1");
+  });
+
+  it("full-text search matches a line of lyrics and the biblical reference", async () => {
+    await create({
+      title: "Hymn",
+      ensembleType: "choir",
+      lyrics: "amazing grace how sweet the sound",
+      biblicalReference: "Jo 9,25",
+    });
+    expect((await body(await req(app, "/api/pieces?q=sweet", { cookie }))).map((p: any) => p.title)).toEqual(["Hymn"]);
+    expect((await body(await req(app, "/api/pieces?q=jo", { cookie }))).map((p: any) => p.title)).toEqual(["Hymn"]);
+  });
+
+  it("clearing lyrics via update is reflected in search", async () => {
+    const piece = await body(await create({ title: "Temp", lyrics: "uniquelyricword" }));
+    expect((await body(await req(app, "/api/pieces?q=uniquelyricword", { cookie }))).length).toBe(1);
+    await req(app, `/api/pieces/${piece.id}`, { method: "PATCH", body: { lyrics: "" }, cookie });
+    expect((await body(await req(app, "/api/pieces?q=uniquelyricword", { cookie }))).length).toBe(0);
+  });
+});
+
+describe("lyricist", () => {
+  it("stores, returns and searches by lyricist", async () => {
+    const piece = await body(await create({ title: "Cantata", composer: "Bach", lyricist: "Picander" }));
+    const detail = await body(await req(app, `/api/pieces/${piece.id}`, { cookie }));
+    expect(detail.lyricist).toBe("Picander");
+    expect((await body(await req(app, "/api/pieces?q=picander", { cookie }))).map((p: any) => p.title)).toEqual(["Cantata"]);
+  });
+
+  it("clearing lyricist via update is reflected in search", async () => {
+    const piece = await body(await create({ title: "Tmp", lyricist: "uniquepoetword" }));
+    expect((await body(await req(app, "/api/pieces?q=uniquepoetword", { cookie }))).length).toBe(1);
+    await req(app, `/api/pieces/${piece.id}`, { method: "PATCH", body: { lyricist: "" }, cookie });
+    expect((await body(await req(app, "/api/pieces?q=uniquepoetword", { cookie }))).length).toBe(0);
   });
 });
 

@@ -46,6 +46,7 @@ export const pieces = sqliteTable(
     title: text("title").notNull(),
     composer: text("composer"),
     arranger: text("arranger"),
+    lyricist: text("lyricist"),
     language: text("language"),
     ensembleType: text("ensemble_type", {
       enum: ["choir", "piano", "ensemble", "other"],
@@ -53,6 +54,10 @@ export const pieces = sqliteTable(
       .notNull()
       .default("choir"),
     description: text("description"),
+    lyrics: text("lyrics"),
+    biblicalReference: text("biblical_reference"),
+    /** Alternative titles a piece is also known by, one per line (for search + display). */
+    altTitles: text("alt_titles"),
     youtubeUrl: text("youtube_url"),
     createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
@@ -88,15 +93,26 @@ export const parts = sqliteTable(
   (t) => [index("parts_piece_idx").on(t.pieceId)],
 );
 
+/**
+ * Global part-name aliases: a normalised `alias` (lower-cased label) maps to a
+ * canonical voice name, so "Contralto" and "Alto" categorise as one across the
+ * library. A label with no alias row is its own canonical. Admin-managed.
+ */
+export const partAliases = sqliteTable("part_aliases", {
+  alias: text("alias").primaryKey(),
+  canonical: text("canonical").notNull(),
+});
+
 export const assets = sqliteTable(
   "assets",
   {
     id: uuid(),
     pieceId: text("piece_id").notNull().references(() => pieces.id, { onDelete: "cascade" }),
-    /** null = piece-level asset (e.g. full score); set = belongs to a part. */
+    /** null = piece-level asset (the full score / unassigned); set = belongs to a part. */
     partId: text("part_id").references(() => parts.id, { onDelete: "cascade" }),
+    // File type only; the part-vs-piece role is carried by partId above.
     kind: text("kind", {
-      enum: ["full_score_pdf", "part_pdf", "part_audio", "musicxml", "other"],
+      enum: ["pdf", "audio", "musicxml", "other"],
     }).notNull(),
     filename: text("filename").notNull(),
     storagePath: text("storage_path").notNull(),
@@ -104,14 +120,48 @@ export const assets = sqliteTable(
     sizeBytes: integer("size_bytes").notNull(),
     /** Pre-processing size, kept only to report how much transcoding saved. */
     originalSizeBytes: integer("original_size_bytes"),
+    /** Set on PDFs auto-engraved from a MusicXML asset; lets us regenerate cleanly. */
+    derivedFromAssetId: text("derived_from_asset_id"),
     createdAt: createdAt(),
   },
   (t) => [index("assets_piece_idx").on(t.pieceId), index("assets_part_idx").on(t.partId)],
 );
 
+export const playlists = sqliteTable(
+  "playlists",
+  {
+    id: uuid(),
+    title: text("title").notNull(),
+    description: text("description"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [index("playlists_created_at_idx").on(t.createdAt)],
+);
+
+export const playlistItems = sqliteTable(
+  "playlist_items",
+  {
+    id: uuid(),
+    playlistId: text("playlist_id").notNull().references(() => playlists.id, { onDelete: "cascade" }),
+    pieceId: text("piece_id").notNull().references(() => pieces.id, { onDelete: "cascade" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (t) => [index("playlist_items_playlist_idx").on(t.playlistId)],
+);
+
+/**
+ * Polymorphic share links: a `(target_type, target_id)` pair points at either a
+ * piece or a playlist. There's no FK on `target_id` (it can reference two tables),
+ * so the owning routes delete a target's shares explicitly on delete.
+ */
 export const shareLinks = sqliteTable("share_links", {
   id: uuid(),
-  pieceId: text("piece_id").notNull().references(() => pieces.id, { onDelete: "cascade" }),
+  targetType: text("target_type", { enum: ["piece", "playlist"] }).notNull(),
+  targetId: text("target_id").notNull(),
   token: text("token").notNull().unique(),
   passwordHash: text("password_hash"),
   expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
@@ -125,8 +175,12 @@ export type Session = typeof sessions.$inferSelect;
 export type Piece = typeof pieces.$inferSelect;
 export type Tag = typeof tags.$inferSelect;
 export type Part = typeof parts.$inferSelect;
+export type PartAlias = typeof partAliases.$inferSelect;
 export type Asset = typeof assets.$inferSelect;
+export type Playlist = typeof playlists.$inferSelect;
+export type PlaylistItem = typeof playlistItems.$inferSelect;
 export type ShareLink = typeof shareLinks.$inferSelect;
+export type ShareTargetType = ShareLink["targetType"];
 
 export type Role = User["role"];
 export type EnsembleType = Piece["ensembleType"];
@@ -144,7 +198,7 @@ export type AssetKind = Asset["kind"];
 export const FTS_SQL = `
 CREATE VIRTUAL TABLE IF NOT EXISTS pieces_fts USING fts5(
   piece_id UNINDEXED,
-  title, composer, arranger, description, tags_text,
+  title, composer, arranger, lyricist, description, lyrics, biblical_reference, tags_text,
   tokenize = 'unicode61 remove_diacritics 2'
 );
 `;

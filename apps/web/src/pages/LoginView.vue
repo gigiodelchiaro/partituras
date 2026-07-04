@@ -33,11 +33,11 @@ async function submit() {
 <template>
   <div class="mx-auto mt-12 max-w-sm">
     <div class="mb-6 flex items-center justify-between">
-      <h1 class="text-2xl font-bold text-indigo-600">{{ t("app.name") }}</h1>
+      <h1 class="text-2xl font-bold text-brand-600">{{ t("app.name") }}</h1>
       <LangSwitcher />
     </div>
     <form
-      class="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      class="space-y-4 rounded-xl border border-stone-200 bg-white p-6 shadow-sm dark:border-stone-800 dark:bg-stone-900"
       @submit.prevent="submit"
     >
       <h2 class="text-lg font-semibold">{{ t("auth.loginTitle") }}</h2>
@@ -49,7 +49,7 @@ async function submit() {
           type="email"
           required
           autocomplete="email"
-          class="w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+          class="w-full rounded-md border border-stone-300 px-3 py-2 dark:border-stone-700 dark:bg-stone-800"
         />
       </label>
 
@@ -60,7 +60,7 @@ async function submit() {
           type="password"
           required
           autocomplete="current-password"
-          class="w-full rounded-md border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
+          class="w-full rounded-md border border-stone-300 px-3 py-2 dark:border-stone-700 dark:bg-stone-800"
         />
       </label>
 
@@ -69,7 +69,7 @@ async function submit() {
       <button
         type="submit"
         :disabled="loading"
-        class="w-full rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+        class="w-full rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700 disabled:opacity-50"
       >
         {{ loading ? t("common.loading") : t("auth.loginButton") }}
       </button>

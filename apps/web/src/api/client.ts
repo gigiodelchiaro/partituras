@@ -52,9 +52,44 @@ async function request<T>(path: string, opts: Options = {}): Promise<T> {
   return (await res.json()) as T;
 }
 
+/**
+ * Multipart upload with progress. fetch() can't report upload progress, so this
+ * uses XMLHttpRequest — same cookie/locale/error contract as `request`.
+ */
+export function uploadWithProgress<T>(path: string, form: FormData, onProgress?: (pct: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api${path}`);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Accept-Language", i18n.global.locale.value);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(xhr.responseText ? (JSON.parse(xhr.responseText) as T) : (undefined as T));
+        return;
+      }
+      let code = "errors.generic";
+      let message: string | undefined;
+      try {
+        const d = JSON.parse(xhr.responseText);
+        code = d.code ?? code;
+        message = d.message;
+      } catch {
+        /* non-JSON error body */
+      }
+      reject(new ApiError(xhr.status, code, message));
+    };
+    xhr.onerror = () => reject(new ApiError(0, "errors.generic"));
+    xhr.send(form);
+  });
+}
+
 export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: unknown) => request<T>(path, { method: "POST", body }),
+  put: <T>(path: string, body?: unknown) => request<T>(path, { method: "PUT", body }),
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: "PATCH", body }),
   del: <T>(path: string) => request<T>(path, { method: "DELETE" }),
   upload: <T>(path: string, form: FormData) => request<T>(path, { method: "POST", body: form }),

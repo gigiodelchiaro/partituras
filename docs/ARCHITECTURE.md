@@ -80,9 +80,15 @@ localised from `Accept-Language`.
 ## Search
 
 `pieces_fts` is an FTS5 table (`unicode61 remove_diacritics 2` — accent
-insensitive). It's kept in sync from the application layer (`lib/search.ts`) on
-every create/update/delete so `tags_text` can aggregate a piece's tag names.
-Free-text queries become AND-prefix matches (`ave mar` → `"ave"* "mar"*`).
+insensitive) indexing title, composer, arranger, description, **lyrics**,
+**biblical_reference** and `tags_text`. It's kept in sync from the application
+layer (`lib/search.ts`) on every create/update/delete so `tags_text` can
+aggregate a piece's tag names. Free-text queries become AND-prefix matches
+(`ave mar` → `"ave"* "mar"*`).
+
+FTS5 can't `ALTER` columns, so when the index's column set is stale (e.g. after
+lyrics/biblical_reference were added), `migrate.ts` drops and reindexes it from
+the base tables — safe because the index is fully derived data.
 
 ## Storage & media processing
 
@@ -96,10 +102,32 @@ On upload (`lib/storage.ts`):
   original discarded. `audio/ogg`.
 - **PDF** → recompressed with Ghostscript `/ebook`; the **smaller** of compressed
   vs original is kept (vector PDFs keep their tiny original).
-- **MusicXML / other** → stored as-is.
+- **MusicXML / other** → stored as-is. A MusicXML upload also **auto-engraves**
+  (Verovio → svg-to-pdfkit, pure JS) a full-score PDF plus one PDF per voice,
+  stored as `pdf` assets (`derived_from_asset_id` links them, so re-deriving is
+  idempotent). `POST /assets/:id/derive` re-runs it for an existing MusicXML.
 
 `original_size_bytes` is recorded to report savings. See PLAN.md "Storage & media
 processing" for rationale and numbers.
+
+## Backup & restore
+
+Admin-only maintenance lives under `/api/admin` (`routes/admin.ts`, `lib/backup.ts`):
+
+- `GET /admin/storage` — DB size, uploads size, piece/asset counts (for the Settings page).
+- `GET /admin/export` — streams a `.tar.gz` of a consistent SQLite snapshot
+  (`VACUUM INTO`, safe while running) plus the `uploads/` tree — the same shape as
+  `scripts/backup.sh`.
+- `POST /admin/import` — validates an uploaded archive, stages it under
+  `<dataDir>/.pending-import/`, then `process.exit(0)`.
+
+The live, open SQLite file can't be overwritten safely, so import never swaps it
+in-process. Instead `applyPendingImport()` runs at the very top of `db/client.ts`
+**before the connection opens**, atomically moving the staged DB + uploads into
+place (and clearing stale `-wal`/`-shm`). The container's `restart: unless-stopped`
+brings the process back, which then boots on the restored data. Import size is
+bounded by `MAX_UPLOAD_MB`; for very large libraries, restore manually into the
+volume instead.
 
 ## Share links
 
@@ -107,6 +135,26 @@ processing" for rationale and numbers.
 Public `GET /api/share/:token` returns the piece, or `{requiresPassword:true}`.
 `POST /api/share/:token` verifies the password and sets an httpOnly unlock cookie
 (HMAC of the token) so the browser can then stream that share's assets.
+
+## Metadata & tags
+
+`routes/meta.ts` (auth-required, mounted at the API root alongside `/ensembles`)
+backs the piece form:
+
+- `/languages` — fixed list from `lib/languages.ts` (`{code, labelKey}`); the DB
+  stores the code, the UI localises the label. The piece validator constrains
+  `language` to these codes.
+- `/tags` — distinct tag names **in use**, with counts. Tags are created on save
+  and **garbage-collected** by `pruneOrphanTags()` whenever a piece is retagged or
+  deleted, so this list never accumulates dead entries.
+- `/suggestions` — distinct composer/arranger names for type-ahead reuse.
+- `/bible-books` — the Catholic canon (73 books) with Brazilian abbreviations from
+  `lib/bible.ts`, the single source of truth for both the reference picker and
+  server-side validation. A piece's `biblical_reference` is stored in the
+  canonical citation form `[Cf. ]<Abbr> <locus>[; …]` (e.g. `Cf. Mt 5,3-12`) and
+  the validator rejects unknown abbreviations or malformed loci.
+- `/youtube?url=` — resolves a link's title/author via YouTube's public oEmbed
+  endpoint (server-side, so no CORS/key); returns nulls on failure.
 
 ## Frontend
 

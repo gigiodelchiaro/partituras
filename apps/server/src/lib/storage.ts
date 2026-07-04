@@ -10,7 +10,7 @@ import { join, extname, basename } from "node:path";
 import { tmpdir } from "node:os";
 import type { AssetKind } from "../db/schema.ts";
 import { config } from "./config.ts";
-import { transcodeToOpus, compressPdf } from "./media.ts";
+import { transcodeToOpus, optimizeScorePdf } from "./media.ts";
 
 export interface StoredFile {
   /** Path relative to uploadsDir, stored in assets.storage_path. */
@@ -24,8 +24,8 @@ export interface StoredFile {
 type Category = "audio" | "pdf" | "passthrough";
 
 function categoryFor(kind: AssetKind): Category {
-  if (kind === "part_audio") return "audio";
-  if (kind === "full_score_pdf" || kind === "part_pdf") return "pdf";
+  if (kind === "audio") return "audio";
+  if (kind === "pdf") return "pdf";
   return "passthrough";
 }
 
@@ -92,10 +92,10 @@ export async function processUpload(input: ProcessInput): Promise<StoredFile> {
     try {
       let chosen = tmpIn;
       try {
-        await compressPdf(tmpIn, tmpOut);
+        await optimizeScorePdf(tmpIn, tmpOut);
         if (existsSync(tmpOut) && (await fileSize(tmpOut)) < originalSizeBytes) chosen = tmpOut;
       } catch {
-        // Ghostscript failed (e.g. odd PDF) — fall back to the original.
+        // Optimiser failed (odd PDF, or a tool missing) — fall back to the original.
         chosen = tmpIn;
       }
       await rename(chosen, dest).catch(async () => {
@@ -126,6 +126,15 @@ export async function processUpload(input: ProcessInput): Promise<StoredFile> {
     sizeBytes: originalSizeBytes,
     originalSizeBytes,
   };
+}
+
+/** Persist already-final bytes (e.g. a generated PDF) under a piece; no processing. */
+export async function storeBytes(pieceId: string, bytes: Uint8Array, ext: string): Promise<{ storagePath: string; sizeBytes: number }> {
+  const id = crypto.randomUUID();
+  await mkdir(join(config.uploadsDir, pieceId), { recursive: true });
+  const rel = join(pieceId, `${id}${ext}`);
+  await writeFile(join(config.uploadsDir, rel), bytes);
+  return { storagePath: rel, sizeBytes: bytes.byteLength };
 }
 
 /** Remove a stored file (best-effort). */

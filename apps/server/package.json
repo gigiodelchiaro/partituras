@@ -16,8 +16,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@xmldom/xmldom": "^0.9.10",
     "drizzle-orm": "^0.38.3",
+    "fflate": "^0.8.3",
     "hono": "^4.6.14",
+    "pdfkit": "^0.19.1",
+    "svg-to-pdfkit": "^0.1.8",
+    "verovio": "^6.2.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {

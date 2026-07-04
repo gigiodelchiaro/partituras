@@ -1,11 +1,14 @@
 /** Share-link client: authenticated management + public view/unlock. */
 import { api } from "./client";
-import type { ShareLink, ShareViewResponse } from "@/types";
+import type { ShareLink, ShareTargetType, ShareViewResponse } from "@/types";
 
-export const createShare = (pieceId: string, input: { password?: string; expiresInDays?: number }) =>
-  api.post<ShareLink>(`/pieces/${pieceId}/share`, input);
+/** Pieces share at /pieces/:id/share, playlists at /playlists/:id/share. */
+const base = (type: ShareTargetType, id: string) => `/${type === "playlist" ? "playlists" : "pieces"}/${id}`;
 
-export const listShares = (pieceId: string) => api.get<ShareLink[]>(`/pieces/${pieceId}/shares`);
+export const createShare = (type: ShareTargetType, id: string, input: { password?: string; expiresInDays?: number }) =>
+  api.post<ShareLink>(`${base(type, id)}/share`, input);
+
+export const listShares = (type: ShareTargetType, id: string) => api.get<ShareLink[]>(`${base(type, id)}/shares`);
 
 export const revokeShare = (id: string) => api.del(`/shares/${id}`);
 

@@ -32,7 +32,7 @@ beforeEach(async () => {
   const piece = await body(await req(app, "/api/pieces", { body: { title: "Shared" }, cookie }));
   pieceId = piece.id;
   const fd = new FormData();
-  fd.append("kind", "full_score_pdf");
+  fd.append("kind", "pdf");
   fd.append("file", new File([PDF], "s.pdf", { type: "application/pdf" }));
   const a = await body(await app.request(`/api/pieces/${pieceId}/assets`, { method: "POST", headers: { Cookie: cookie }, body: fd }));
   assetId = a.id;

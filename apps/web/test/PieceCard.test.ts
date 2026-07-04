@@ -9,14 +9,20 @@ const piece: PieceSummary = {
   title: "Ave Maria",
   composer: "Schubert",
   arranger: null,
+  lyricist: null,
   language: null,
   ensembleType: "choir",
   description: null,
+  lyrics: null,
+  biblicalReference: null,
   youtubeUrl: null,
   createdAt: "",
   updatedAt: "",
+  altTitles: null,
   tags: ["sacra", "natal"],
   partCount: 4,
+  voices: [],
+  assetKinds: ["pdf", "audio"],
 };
 
 function mountCard() {

@@ -9,6 +9,9 @@ const routes: RouteRecordRaw[] = [
   { path: "/pieces/new", name: "piece-new", component: () => import("./pages/PieceEditView.vue") },
   { path: "/pieces/:id", name: "piece", component: () => import("./pages/PieceDetailView.vue") },
   { path: "/pieces/:id/edit", name: "piece-edit", component: () => import("./pages/PieceEditView.vue") },
+  { path: "/playlists", name: "playlists", component: () => import("./pages/PlaylistsView.vue") },
+  { path: "/playlists/:id", name: "playlist", component: () => import("./pages/PlaylistDetailView.vue") },
+  { path: "/settings", name: "settings", component: () => import("./pages/SettingsView.vue") },
   { path: "/admin", name: "admin", component: () => import("./pages/AdminView.vue"), meta: { admin: true } },
   { path: "/:pathMatch(.*)*", name: "not-found", component: () => import("./pages/NotFoundView.vue"), meta: { public: true } },
 ];

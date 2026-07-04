@@ -34,5 +34,5 @@ const embedUrl = computed(() => {
       allowfullscreen
     ></iframe>
   </div>
-  <a v-else :href="url" target="_blank" rel="noopener" class="text-indigo-600 hover:underline">{{ url }}</a>
+  <a v-else :href="url" target="_blank" rel="noopener" class="text-brand-600 hover:underline">{{ url }}</a>
 </template>

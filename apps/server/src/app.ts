@@ -17,10 +17,12 @@ import { authRoutes } from "./routes/auth.ts";
 import { inviteRoutes } from "./routes/invites.ts";
 import { userRoutes } from "./routes/users.ts";
 import { pieceRoutes } from "./routes/pieces.ts";
+import { playlistRoutes } from "./routes/playlists.ts";
 import { partRoutes } from "./routes/parts.ts";
 import { assetRoutes } from "./routes/assets.ts";
 import { shareRoutes } from "./routes/shares.ts";
 import { metaRoutes } from "./routes/meta.ts";
+import { adminRoutes } from "./routes/admin.ts";
 
 export function createApp(db: DB = defaultDb) {
   const app = new Hono<AppEnv>();
@@ -43,7 +45,9 @@ export function createApp(db: DB = defaultDb) {
   api.route("/auth", authRoutes());
   api.route("/invites", inviteRoutes());
   api.route("/users", userRoutes());
+  api.route("/admin", adminRoutes());
   api.route("/pieces", pieceRoutes());
+  api.route("/playlists", playlistRoutes());
   api.route("/parts", partRoutes());
   api.route("/", assetRoutes());
   api.route("/", shareRoutes());
